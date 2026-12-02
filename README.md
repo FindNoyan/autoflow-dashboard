@@ -112,6 +112,19 @@ Environment Variables for full AI answers to any question.
 npm run build
 ```
 
+## Running the tests
+
+```bash
+npm test
+```
+
+Vitest covers the pure workflow helpers (`lib/workflows/` — filter, sort,
+pause/retry actions, sync-time formatting, run lookup), the shape of the
+demo data module (`app/data/dashboard.js`), and two presentational
+components (`StatusDot`, `RefreshControl`) with React Testing Library.
+The helpers are pure functions, so their tests need no DOM; the
+component tests opt into jsdom.
+
 ## Deploy
 
 Deploys directly to Vercel — connect the repo and it just works, no
