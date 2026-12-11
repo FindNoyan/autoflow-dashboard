@@ -4,12 +4,111 @@ A dashboard UI for monitoring automated workflows — active/paused/failed
 status, success rates, and a recent-runs activity feed. Built with
 Next.js (App Router) and Tailwind CSS v4.
 
+Live demo: https://autoflow.findnoyan.me
+
 ## Tech stack
 
 - Next.js 16 (App Router)
 - Tailwind CSS v4
 - Supabase (Postgres + Auth, Step 1: schema + auth pages, Step 2: dashboard reads real user data)
 - Space Grotesk, Inter, JetBrains Mono (Google Fonts)
+
+## Features
+
+- **Workflows table** — every workflow with its status (active, paused,
+  failed), last run, and success rate.
+- **Filter + search** — filter by status (with per-status counts) or search
+  by workflow name.
+- **Sortable columns** — click Name, Last run, or Success rate to sort;
+  headers use `aria-sort`.
+- **Workflow detail** — click a workflow name to see its summary and its
+  recent runs.
+- **Run detail in the feed** — click a run in the Recent runs feed to see
+  its status as text; a failed run gets a Retry button there.
+- **Pause / resume + retry** — pause a workflow or retry a failed run from
+  the dashboard. These actions are local to the browser: they do not
+  re-run anything or write to the database.
+- **Refresh control** — re-fetch workflows + runs without a full-page
+  reload, with a "Last synced" time that updates only after a successful
+  fetch.
+- **Real data with Supabase** — logged in, the dashboard shows your own
+  workflows, runs, and stats (Row Level Security enforced); logged out,
+  it shows labelled demo data (5 workflows, 4 runs). Stats are computed
+  from real data and are 0 with no runs, never faked.
+- **AI chatbot** — a floating chat button answers from your own workflows
+  and runs (server-only route, Gemini key optional); logged out it answers
+  from labelled demo data only.
+- **Accessible controls** — labelled buttons and inputs, `aria-sort` on
+  sortable headers, `aria-pressed` on filter buttons, `aria-expanded` on
+  run rows, `aria-current` on the active sidebar link.
+
+## Project structure
+
+```
+.
+├── app/
+│   ├── api/chat/route.js
+│   ├── components/
+│   │   ├── AuthForm.jsx
+│   │   ├── DashboardBody.jsx
+│   │   ├── LogoutButton.jsx
+│   │   ├── RefreshControl.jsx
+│   │   ├── RefreshControl.test.jsx
+│   │   ├── RunsFeed.jsx
+│   │   ├── Sidebar.jsx
+│   │   ├── StatsRow.jsx
+│   │   ├── StatusDot.jsx
+│   │   ├── StatusDot.test.jsx
+│   │   ├── Topbar.jsx
+│   │   ├── WorkflowDetail.jsx
+│   │   ├── WorkflowsFilter.jsx
+│   │   ├── WorkflowsSection.jsx
+│   │   └── WorkflowsTable.jsx
+│   ├── data/dashboard.js
+│   ├── data/dashboard.test.js
+│   ├── favicon.ico
+│   ├── globals.css
+│   ├── layout.js
+│   ├── login/page.js
+│   ├── page.js
+│   └── signup/page.js
+├── lib/
+│   ├── supabase/
+│   │   ├── client.js
+│   │   ├── queries.js
+│   │   └── server.js
+│   └── workflows/
+│       ├── actions.js
+│       ├── actions.test.js
+│       ├── detail.js
+│       ├── detail.test.js
+│       ├── filter.js
+│       ├── filter.test.js
+│       ├── formatSyncTime.js
+│       ├── formatSyncTime.test.js
+│       ├── sort.js
+│       └── sort.test.js
+├── supabase/schema.sql
+├── .env.example
+├── .gitignore
+├── jsconfig.json
+├── next.config.mjs
+├── package.json
+├── postcss.config.mjs
+├── README.md
+└── vitest.config.js
+```
+
+`app/data/dashboard.js` holds the demo data (5 workflows, 4 runs, stats,
+sidebar links). `lib/workflows/` holds the pure helpers (filter, sort,
+pause/resume + retry, run lookup, sync-time formatting) — no React or DOM
+in them. `lib/supabase/` holds the browser + server clients and the data
+queries.
+
+## Screenshots
+
+No screenshots yet — this section will hold dashboard captures once they
+are taken. Nothing is faked here.
 
 ## Getting started
 
