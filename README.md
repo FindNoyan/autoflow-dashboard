@@ -38,6 +38,14 @@ Live demo: https://autoflow.findnoyan.me
 - **AI chatbot** — a floating chat button answers from your own workflows
   and runs (server-only route, Gemini key optional); logged out it answers
   from labelled demo data only.
+- **Workflow runner core** (`lib/workflows/runner.js`) — the pure engine
+  behind the flagship direction (webhook trigger -> steps -> run log ->
+  retry -> alert): ordered steps with injected handlers, condition steps
+  that skip the rest honestly, bounded retries (max 3 attempts),
+  idempotency planning so a retried webhook delivery does not run twice,
+  and a pure usage-gate decision for plan limits. The webhook route and
+  database run ledger are the next slices; nothing runs from the
+  dashboard yet.
 - **Accessible controls** — labelled buttons and inputs, `aria-sort` on
   sortable headers, `aria-pressed` on filter buttons, `aria-expanded` on
   run rows, `aria-current` on the active sidebar link.
@@ -86,6 +94,8 @@ Live demo: https://autoflow.findnoyan.me
 │       ├── filter.test.js
 │       ├── formatSyncTime.js
 │       ├── formatSyncTime.test.js
+│       ├── runner.js
+│       ├── runner.test.js
 │       ├── sort.js
 │       └── sort.test.js
 ├── supabase/schema.sql
