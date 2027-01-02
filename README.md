@@ -43,9 +43,15 @@ Live demo: https://autoflow.findnoyan.me
   retry -> alert): ordered steps with injected handlers, condition steps
   that skip the rest honestly, bounded retries (max 3 attempts),
   idempotency planning so a retried webhook delivery does not run twice,
-  and a pure usage-gate decision for plan limits. The webhook route and
-  database run ledger are the next slices; nothing runs from the
-  dashboard yet.
+  and a pure usage-gate decision for plan limits.
+- **Run ledger + API keys** (`lib/workflows/runLedger.js`,
+  `supabase/migrations/2027-01-02-run-ledger-api-keys.sql`) — runs gain
+  an idempotency key with a unique index (a retried delivery cannot be
+  recorded twice), trigger, per-step log, and start/finish times;
+  `api_keys` stores only SHA-256 key hashes for the coming webhook
+  route. The webhook route itself is the next slice; nothing runs from
+  the dashboard yet, and existing databases need the migration run once
+  in the Supabase SQL Editor.
 - **Accessible controls** — labelled buttons and inputs, `aria-sort` on
   sortable headers, `aria-pressed` on filter buttons, `aria-expanded` on
   run rows, `aria-current` on the active sidebar link.
@@ -94,11 +100,15 @@ Live demo: https://autoflow.findnoyan.me
 │       ├── filter.test.js
 │       ├── formatSyncTime.js
 │       ├── formatSyncTime.test.js
+│       ├── runLedger.js
+│       ├── runLedger.test.js
 │       ├── runner.js
 │       ├── runner.test.js
 │       ├── sort.js
 │       └── sort.test.js
-├── supabase/schema.sql
+├── supabase/
+│   ├── schema.sql
+│   └── migrations/2027-01-02-run-ledger-api-keys.sql
 ├── .env.example
 ├── .gitignore
 ├── jsconfig.json

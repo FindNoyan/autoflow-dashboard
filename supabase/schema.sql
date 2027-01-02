@@ -34,7 +34,12 @@ create table if not exists public.runs (
   workflow_id uuid references public.workflows (id) on delete set null,
   workflow_name text not null,
   time text,
-  status text not null check (status in ('success', 'failed', 'running')),
+  status text not null check (status in ('success', 'failed', 'running', 'skipped')),
+  trigger text not null default 'manual' check (trigger in ('manual', 'webhook', 'schedule')),
+  idempotency_key text,
+  step_log jsonb not null default '[]'::jsonb,
+  started_at timestamptz,
+  finished_at timestamptz,
   detail text,
   created_at timestamptz not null default now()
 );
@@ -51,6 +56,13 @@ create table if not exists public.chat_messages (
 -- Indexes for per-user lookups.
 create index if not exists workflows_user_id_idx on public.workflows (user_id);
 create index if not exists runs_user_id_idx on public.runs (user_id);
+-- Run-ledger hard guarantee: one user cannot record the same
+-- idempotency key twice, so a retried webhook delivery cannot run
+-- twice even concurrently. Existing databases: run
+-- supabase/migrations/2027-01-02-run-ledger-api-keys.sql instead.
+create unique index if not exists runs_user_idempotency_unique_idx
+  on public.runs (user_id, idempotency_key)
+  where idempotency_key is not null;
 create index if not exists chat_messages_user_id_idx on public.chat_messages (user_id);
 
 -- Row Level Security: on for every table.
@@ -87,3 +99,26 @@ create policy "Users can update own chat messages"
   on public.chat_messages for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
 create policy "Users can delete own chat messages"
   on public.chat_messages for delete using (auth.uid() = user_id);
+
+-- API keys for the webhook route (next slice). Only the SHA-256 hash
+-- of a key is stored, plus a short display prefix; the plain key is
+-- shown once at creation and never stored.
+create table if not exists public.api_keys (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  label text not null default 'API key',
+  key_prefix text not null check (char_length(key_prefix) between 4 and 16),
+  key_hash text not null unique check (key_hash ~ '^[0-9a-f]{64}$'),
+  enabled boolean not null default true,
+  last_used_at timestamptz,
+  created_at timestamptz not null default now()
+);
+alter table public.api_keys enable row level security;
+create policy "Users can view own api keys"
+  on public.api_keys for select using (auth.uid() = user_id);
+create policy "Users can insert own api keys"
+  on public.api_keys for insert with check (auth.uid() = user_id);
+create policy "Users can update own api keys"
+  on public.api_keys for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "Users can delete own api keys"
+  on public.api_keys for delete using (auth.uid() = user_id);
